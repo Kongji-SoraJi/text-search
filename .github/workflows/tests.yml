@@ -23,6 +23,9 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # the ESM build is for bundlers: check it too
+      - run: npx esbuild dist/index.esm.js --format=cjs --outfile=.test-build/esm.cjs
+      - run: node test/smoke.cjs ../.test-build/esm.cjs
 
   # the development tools need a newer Node.js than the built library does
   older-node:

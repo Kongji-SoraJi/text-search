@@ -25,6 +25,14 @@ describe('types', () => {
     deepStrictEqual(found2, aliases);
   });
 
+  it('should keep the properties of untyped items', () => {
+    // as from JSON.parse() or response.json()
+    const list: any = [{ title: 'Alpha' }];
+    const title: string = createSearch('title')(list)('alpha')[0].title;
+
+    deepStrictEqual(title, 'Alpha');
+  });
+
   it('should reject what is not a list of objects', () => {
     const check = () => {
       const indexer = createSearch('title');

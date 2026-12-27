@@ -25,5 +25,6 @@ export function toComparable(value: string) {
     text = text.replace(/(\p{M}{30})\p{M}+/gu, '$1');
   }
 
-  return text.normalize('NFC');
+  // one sigma: the lower case of Σ depends on whether the word has been typed to its end
+  return text.normalize('NFC').replace(/ς/g, 'σ');
 }

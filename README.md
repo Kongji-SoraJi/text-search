@@ -22,8 +22,10 @@ A word matches when it starts with a word of the query, and every word of the qu
 has to match. Words can be written in any alphabet. A field that is missing or isn't
 a string is treated as empty. A query without letters or digits returns the whole list.
 
-- Accents matter: `cafe` does not find `café`. It makes no difference whether an accented
-  letter is stored as one character or as a letter and a combining mark.
+- Accents matter both ways: `cafe` does not find `café`, and `café` does not find `cafe`.
+  It makes no difference whether an accented letter is stored as one character or as a
+  letter and a combining mark.
+- A Korean syllable matches once it is complete: `사` does not find `삼성`.
 - Chinese, Japanese, Korean, Thai, Lao, Khmer and Burmese text is not split into words.
   An unbroken run of it matches from its start only: `東京` finds `東京タワー`,
   but `タワー` does not. Latin words and numbers inside such text are separate words:
@@ -40,7 +42,7 @@ The time grows with the number of words in it.
 
 ## Requirements
 
-Node.js 14, Chrome 64, Edge 79, Firefox 78, Safari 11.1, or newer. The library uses
+Node.js 14, Chrome 64, Edge 79, Firefox 78, Safari 12, or newer. The library uses
 regular expressions with Unicode properties, which older browsers don't support.
 
 ## Example
@@ -93,7 +95,10 @@ const results = search('Jedi');
   from your array afterwards are still returned.
 - **Breaking:** the part of a word after an accented or other non-Latin letter no longer
   matches on its own: `mon` does not find `Pokémon`, and `m` does not find `25µm`.
-  The exception is text in the scripts written without spaces, described above.
+  The exceptions are text in the scripts written without spaces, described above, and
+  Latin words attached to Cyrillic, Greek, Hebrew or Arabic letters, as in `בWhatsApp`.
+- **Breaking:** `café` no longer finds `cafe`. It did when the accented letter was at the
+  end of the word.
 - **Breaking:** `cafe` no longer finds `café` stored with a combining mark. It never found
   the one stored as a single character.
 - **Breaking:** browsers without Unicode properties in regular expressions
