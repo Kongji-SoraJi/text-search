@@ -1,14 +1,17 @@
 import { deepStrictEqual } from 'node:assert';
-import fc from 'fast-check';
+import { describe, it } from 'node:test';
+import * as fc from 'fast-check';
 import { SearchIndex } from '../lib/searchIndex';
 
+const hexChar = fc.constantFrom(...'0123456789abcdefABCDEF');
+
 describe('SearchIndex', () => {
-  it('should compare two equal indexes', () => {
-    fc.assert(
+  it('should compare two equal indexes', async () => {
+    await fc.assert(
       fc.property(
         fc.record({
-          title: fc.stringOf(fc.mixedCase(fc.hexa())),
-          description: fc.stringOf(fc.mixedCase(fc.hexa()))
+          title: fc.string({ unit: hexChar }),
+          description: fc.string({ unit: hexChar })
         }),
         (obj) => {
           const index1 = new SearchIndex(obj, ['title', 'description']);
@@ -20,14 +23,14 @@ describe('SearchIndex', () => {
     );
   });
 
-  it('should compare two indexes with first value longer than second', () => {
-    fc.assert(
+  it('should compare two indexes with first value longer than second', async () => {
+    await fc.assert(
       fc.property(
         fc.record({
-          title: fc.stringOf(fc.mixedCase(fc.hexa())),
-          description: fc.stringOf(fc.mixedCase(fc.hexa()))
+          title: fc.string({ unit: hexChar }),
+          description: fc.string({ unit: hexChar })
         }),
-        fc.stringOf(fc.mixedCase(fc.hexa()), { minLength: 1 }),
+        fc.string({ unit: hexChar, minLength: 1 }),
         (obj, delta) => {
           const obj2 = {
             ...obj,
@@ -44,14 +47,14 @@ describe('SearchIndex', () => {
     );
   });
 
-  it('should compare two indexes with second value longer than second', () => {
-    fc.assert(
+  it('should compare two indexes with second value longer than second', async () => {
+    await fc.assert(
       fc.property(
         fc.record({
-          title: fc.stringOf(fc.mixedCase(fc.hexa())),
-          description: fc.stringOf(fc.mixedCase(fc.hexa()))
+          title: fc.string({ unit: hexChar }),
+          description: fc.string({ unit: hexChar })
         }),
-        fc.stringOf(fc.mixedCase(fc.hexa()), { minLength: 1 }),
+        fc.string({ unit: hexChar, minLength: 1 }),
         (obj, delta) => {
           const obj2 = {
             ...obj,

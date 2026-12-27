@@ -1,10 +1,13 @@
 import { deepStrictEqual } from 'node:assert';
-import fc from 'fast-check';
+import { describe, it } from 'node:test';
+import * as fc from 'fast-check';
 import { tokenize } from '../lib/tokenize';
 
+const hexChar = fc.constantFrom(...'0123456789abcdefABCDEF');
+
 describe('tokenize', () => {
-  it('should tokenize empty string and return an empty array', () => {
-    fc.assert(
+  it('should tokenize empty string and return an empty array', async () => {
+    await fc.assert(
       fc.property(
         fc.constant(''),
         (input) => {
@@ -15,10 +18,10 @@ describe('tokenize', () => {
     );
   });
 
-  it('should tokenize strings with only special characters and return an empty array', () => {
-    fc.assert(
+  it('should tokenize strings with only special characters and return an empty array', async () => {
+    await fc.assert(
       fc.property(
-        fc.stringOf(fc.stringMatching(/^\W+$/), { minLength: 1 }),
+        fc.string({ unit: fc.stringMatching(/^\W+$/), minLength: 1 }),
         (input) => {
           const result = tokenize(input);
           deepStrictEqual(result, []);
@@ -27,10 +30,10 @@ describe('tokenize', () => {
     );
   });
 
-  it('should tokenize strings with alpha-numeric characters', () => {
-    fc.assert(
+  it('should tokenize strings with alpha-numeric characters', async () => {
+    await fc.assert(
       fc.property(
-        fc.stringOf(fc.stringMatching(/^\w+$/), { minLength: 1 }),
+        fc.string({ unit: fc.stringMatching(/^\w+$/), minLength: 1 }),
         (input) => {
           const result = tokenize(input);
           deepStrictEqual(result, [input.toLowerCase()]);
@@ -39,10 +42,10 @@ describe('tokenize', () => {
     );
   });
 
-  it('should tokenize strings with multiple spaces', () => {
-    fc.assert(
+  it('should tokenize strings with multiple spaces', async () => {
+    await fc.assert(
       fc.property(
-        fc.stringOf(fc.stringMatching(/^\w+$/), { minLength: 1 }),
+        fc.string({ unit: fc.stringMatching(/^\w+$/), minLength: 1 }),
         (input) => {
           const inputWithSpaces = `   ${input}   `;
           const result = tokenize(inputWithSpaces);
@@ -52,14 +55,14 @@ describe('tokenize', () => {
     );
   });
 
-  it('should ignore quotes while tokenizing', () => {
-    fc.assert(
+  it('should ignore quotes while tokenizing', async () => {
+    await fc.assert(
       fc.property(
         fc.tuple(
-          fc.stringOf(fc.mixedCase(fc.hexa()), { minLength: 1 }),
-          fc.stringOf(fc.mixedCase(fc.hexa()), { minLength: 1 })
+          fc.string({ unit: hexChar, minLength: 1 }),
+          fc.string({ unit: hexChar, minLength: 1 })
         ),
-        fc.stringOf(fc.constantFrom('"', '\''), { minLength: 1, maxLength: 1 }),
+        fc.constantFrom('"', '\''),
         (tuple, delimiter) => {
           const result = tokenize(tuple.join(delimiter));
           deepStrictEqual(result, [tuple.join('').toLowerCase()]);
@@ -68,8 +71,8 @@ describe('tokenize', () => {
     );
   });
 
-  it('should tokenize text', () => {
-    fc.assert(
+  it('should tokenize text', async () => {
+    await fc.assert(
       fc.property(
         fc.lorem(),
         (input) => {
