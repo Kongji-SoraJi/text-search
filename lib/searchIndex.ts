@@ -1,5 +1,5 @@
 import { tokenize } from './tokenize';
-import { isArray, isString } from './utils';
+import { isArray, isString, toComparable } from './utils';
 import { Field, ItemToSearch } from './types';
 
 export class SearchIndex<T extends ItemToSearch> {
@@ -13,9 +13,10 @@ export class SearchIndex<T extends ItemToSearch> {
 
   constructor(readonly item: T, field: Field, displayField?: string) {
     const fields = isArray(field) ? field : [field];
+    const record = item as Record<string, unknown>;
 
     for (let i = 0; i < fields.length; i++) {
-      const value = item[fields[i]];
+      const value = record[fields[i]];
       const text = isString(value) ? value : '';
 
       // an empty value keeps the following fields at their positions for sorting
@@ -28,10 +29,10 @@ export class SearchIndex<T extends ItemToSearch> {
     }
 
     if (isString(displayField)) {
-      const value = item[displayField];
+      const value = record[displayField];
 
       if (isString(value)) {
-        this.displayValue = value.toLowerCase();
+        this.displayValue = toComparable(value);
       }
     }
   }

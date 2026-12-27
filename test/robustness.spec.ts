@@ -11,7 +11,7 @@ describe('non-Latin text', () => {
   });
 
   it('should keep combining marks inside a word', () => {
-    deepStrictEqual(tokenize('cafe\u0301 हिन्दी'), ['cafe\u0301', 'हिन्दी']);
+    deepStrictEqual(tokenize('x\u0301y हिन्दी'), ['x\u0301y', 'हिन्दी']);
   });
 
   it('should filter by a non-Latin query', () => {

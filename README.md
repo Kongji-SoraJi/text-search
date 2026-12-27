@@ -20,10 +20,28 @@ in the order the fields are listed.
 
 A word matches when it starts with a word of the query, and every word of the query
 has to match. Words can be written in any alphabet. A field that is missing or isn't
-a string is treated as empty.
+a string is treated as empty. A query without letters or digits returns the whole list.
+
+- Accents matter: `cafe` does not find `café`. It makes no difference whether an accented
+  letter is stored as one character or as a letter and a combining mark.
+- Chinese, Japanese, Korean, Thai, Lao, Khmer and Burmese text is not split into words.
+  An unbroken run of it matches from its start only: `東京` finds `東京タワー`,
+  but `タワー` does not. Latin words and numbers inside such text are separate words:
+  `P30` and `手机` both find `华为P30手机壳`.
 
 The list is indexed once, when you pass it in. If you add, remove or change items,
 create the search function again.
+
+The first query also sorts the list, so on a very large one (about 100,000 items)
+it is noticeably slower than the next ones.
+
+If you run the search on a server with queries from users, limit the length of a query.
+The time grows with the number of words in it.
+
+## Requirements
+
+Node.js 14, Chrome 64, Edge 79, Firefox 78, Safari 11.1, or newer. The library uses
+regular expressions with Unicode properties, which older browsers don't support.
 
 ## Example
 
@@ -65,8 +83,18 @@ const results = search('Jedi');
 
 - Searching is faster, especially while a query is being typed.
 - Words in non-Latin alphabets and with accented letters are now indexed and searched.
-  Before, they were split apart or dropped.
+  Before, they were split apart or dropped, and a query in such an alphabet returned
+  the whole list.
+- Accented letters match however they are stored, composed or decomposed.
 - A missing or non-string field no longer hides the fields listed after it.
 - Very long texts no longer crash indexing.
+- Items can be typed with a TypeScript interface.
 - **Breaking:** the search works on the list as it was when indexed. Items removed
   from your array afterwards are still returned.
+- **Breaking:** the part of a word after an accented or other non-Latin letter no longer
+  matches on its own: `mon` does not find `Pokémon`, and `m` does not find `25µm`.
+  The exception is text in the scripts written without spaces, described above.
+- **Breaking:** `cafe` no longer finds `café` stored with a combining mark. It never found
+  the one stored as a single character.
+- **Breaking:** browsers without Unicode properties in regular expressions
+  are not supported.

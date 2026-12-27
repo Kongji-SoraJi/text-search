@@ -24,4 +24,28 @@ describe('a sequence of queries', () => {
       { numRuns: 2000 }
     );
   });
+
+  it('should not compare every word of two long queries', () => {
+    const words = (prefix: string) => Array.from({ length: 2000 }, (_, i) => `${prefix}${i}`).join(' ');
+    const search = createSearch('title')([{ title: 'hello' }, { title: words('b') }]);
+    const { startsWith } = String.prototype;
+    let calls = 0;
+
+    deepStrictEqual(search(words('b')).length, 1);
+
+    String.prototype.startsWith = function (...args) {
+      calls++;
+      return startsWith.apply(this, args);
+    };
+
+    try {
+      // the words of the previous query are at the end, so finding each one takes the longest
+      deepStrictEqual(search(`${words('a')} ${words('b')}`).length, 0);
+    } finally {
+      String.prototype.startsWith = startsWith;
+    }
+
+    // one pass over the words of both items is about 2,000 calls
+    deepStrictEqual(calls < 20_000, true, `${calls} calls`);
+  });
 });

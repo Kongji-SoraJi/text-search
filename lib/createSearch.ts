@@ -3,6 +3,9 @@ import { createIndexer } from './createIndexer';
 import type { SearchIndex } from './searchIndex';
 import { Field, ItemToSearch } from './types';
 
+// enough for two queries of 100 words each
+const MAX_NARROWING_CHECKS = 10_000;
+
 export function createSearch(field: Field, displayField?: string) {
   const indexer = createIndexer(field, displayField);
 
@@ -23,10 +26,11 @@ export function createSearch(field: Field, displayField?: string) {
         ranked = true;
       }
 
-      // a longer query can only match a subset of what the previous one matched
-      const source = lastTokens.every(last => queryTokens.some(token => token.startsWith(last)))
-        ? lastHits
-        : entries;
+      // A longer query can only match a subset of what the previous one matched.
+      // For two very long queries, checking that would take longer than the search itself.
+      const canNarrow = lastTokens.length * queryTokens.length <= MAX_NARROWING_CHECKS
+        && lastTokens.every(last => queryTokens.some(token => token.startsWith(last)));
+      const source = canNarrow ? lastHits : entries;
       const hits: SearchIndex<T>[] = [];
       const found: [number, SearchIndex<T>][] = [];
 
