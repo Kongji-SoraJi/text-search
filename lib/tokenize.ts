@@ -12,20 +12,46 @@ const NO_SPACES_RUN = new RegExp(`(?!\\p{M})[${NO_SPACES}][${NO_SPACES}\\p{M}]*`
 // no character before Thai needs the replacement above, which saves time on other alphabets
 const MAY_HAVE_NO_SPACES = /[\u0E00-\uFFFF]/;
 
-// symbols which Unicode counts as letters or numbers, like ① ❶ and ℹ
-const SYMBOLS = /[\u2139\u2460-\u24FF\u2776-\u2793]|\ud83c[\udd00-\udd0c]/g;
+// symbols which Unicode counts as letters or numbers, like ① ❶ ㉑ 🄋 and ℹ
+const SYMBOLS = /[\u2139\u2460-\u24FF\u2776-\u2793\u3248-\u324F\u3251-\u325F\u32B1-\u32BF]|\ud83c[\udd00-\udd0c]/g;
 
 // Latin words attached to another alphabet, as in בWhatsApp. No lookbehind: old browsers
 const OTHER = '[\\p{sc=Cyrillic}\\p{sc=Greek}\\p{sc=Hebrew}\\p{sc=Arabic}]';
+const HAS_OTHER = new RegExp(OTHER, 'u');
 const HAS_LATIN = /\p{sc=Latin}/u;
-// a tatweel joins a Hebrew or Arabic prefix to the word, and belongs to the prefix
-const OTHER_THEN_LATIN = new RegExp(`((?=\\p{L})${OTHER}[\\p{M}\\u0640]*)(?=(?=\\p{L})\\p{sc=Latin})`, 'gu');
-const LATIN_THEN_OTHER = new RegExp(`((?=\\p{L})\\p{sc=Latin}\\p{M}*)(?=(?=\\p{L})${OTHER})`, 'gu');
+// The last letter before the other alphabet, with its marks. A tatweel joins a Hebrew or Arabic
+// prefix to the word, and belongs to the prefix.
+const LAST_LETTER = new RegExp([
+  `(?=\\p{L})${OTHER}[\\p{M}\\u0640]*(?=(?=\\p{L})\\p{sc=Latin})`,
+  `(?=\\p{L})\\p{sc=Latin}\\p{M}*(?=(?=\\p{L})${OTHER})`
+].join('|'), 'gu');
 
 // the parts of an emoji that Unicode treats as combining marks
 const EMOJI_MARKS = /[\uFE0E\uFE0F\u20E3]/g;
 
 const WORD = /[\p{L}\p{N}_][\p{L}\p{M}\p{N}_]*/gu;
+
+function isMixed(text: string) {
+  return HAS_OTHER.test(text) && HAS_LATIN.test(text);
+}
+
+// Only the words which mix the alphabets are searched for a place to split: that is slow
+function splitMixed(words: string[]) {
+  const result: string[] = [];
+
+  for (const word of words) {
+    if (isMixed(word)) {
+      // not push(...parts), which overflows the stack when there are too many
+      for (const part of word.replace(LAST_LETTER, '$& ').split(' ')) {
+        result.push(part);
+      }
+    } else {
+      result.push(word);
+    }
+  }
+
+  return result;
+}
 
 export function tokenize(value: string): string[] {
   if (!isString(value)) {
@@ -41,8 +67,8 @@ export function tokenize(value: string): string[] {
       text = text.replace(NO_SPACES_RUN, ' $& ');
     }
 
-    if (HAS_LATIN.test(text)) {
-      text = text.replace(OTHER_THEN_LATIN, '$1 ').replace(LATIN_THEN_OTHER, '$1 ');
+    if (isMixed(text)) {
+      return splitMixed(text.match(WORD) || []);
     }
   }
 
