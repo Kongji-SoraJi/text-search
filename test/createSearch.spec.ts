@@ -1,24 +1,25 @@
 import { deepStrictEqual } from 'node:assert';
-import fc from 'fast-check';
+import { describe, it } from 'node:test';
+import * as fc from 'fast-check';
 import { createSearch } from '../lib/createSearch';
 import { fixture } from './fixture';
 
 describe('search', () => {
-  it('should work', () => {
+  it('should work', async () => {
     const indexer = createSearch('title');
 
-    fc.assert(
-      fc.property(
+    await fc.assert(
+      fc.asyncProperty(
         fc.array(
           fc.record({
             title: fc.lorem()
           }),
           { minLength: 10, maxLength: 100 }
         ),
-        (list) => {
+        async (list) => {
           const search = indexer(list);
 
-          fc.assert(
+          await fc.assert(
             fc.property(
               fc.stringMatching(/^[a-z]$/),
               (query) => {

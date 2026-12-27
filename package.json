@@ -6,14 +6,15 @@
   "module": "dist/index.esm.js",
   "types": "dist/index.d.ts",
   "scripts": {
-    "prepublish": "npm run build",
+    "prepack": "npm run build",
     "build": "npm run clean && npm run build:declarations && npm run build:cjs && npm run build:esm",
     "build:cjs": "esbuild index.ts --sourcemap --bundle --format=cjs --platform=node --target=node14 --outfile=./dist/index.cjs.js",
     "build:esm": "esbuild index.ts --sourcemap --bundle --format=esm --platform=node --target=node14 --outfile=./dist/index.esm.js",
-    "build:declarations": "tsc --emitDeclarationOnly",
-    "clean": "rm -rf ./dist",
-    "lint": "eslint . --ext .js,.ts",
-    "test": "mocha"
+    "build:declarations": "tsc -p tsconfig.build.json",
+    "clean": "rm -rf ./dist ./.test-build",
+    "typecheck": "tsc",
+    "pretest": "npm run clean && npm run typecheck && esbuild test/*.spec.ts --bundle --format=esm --platform=node --packages=external --outdir=.test-build --out-extension:.js=.mjs --log-level=warning",
+    "test": "node --test \".test-build/*.spec.mjs\""
   },
   "repository": {
     "type": "git",
@@ -32,19 +33,13 @@
     "url": "https://github.com/mistakster/text-search/issues"
   },
   "homepage": "https://github.com/mistakster/text-search#readme",
-  "devDependencies": {
-    "@types/mocha": "^10.0.1",
-    "@types/node": "^20.4.5",
-    "@typescript-eslint/eslint-plugin": "^6.2.0",
-    "@typescript-eslint/parser": "^6.2.0",
-    "esbuild": "^0.18.17",
-    "eslint": "^8.46.0",
-    "fast-check": "^3.12.0",
-    "mocha": "^10.2.0",
-    "ts-node": "^10.9.1",
-    "typescript": "^4.9.5"
-  },
   "files": [
     "dist"
-  ]
+  ],
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "fast-check": "^5.0.1",
+    "typescript": "^5.9.3"
+  }
 }
