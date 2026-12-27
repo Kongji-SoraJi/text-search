@@ -68,4 +68,20 @@ describe('search', () => {
     const result2 = search('Darth Empire');
     deepStrictEqual(result2, [fixture[1], fixture[0]]);
   });
+
+  it('should measure relevance by the closest word of the query, in any order', () => {
+    const list = [{ title: 'xx beta alpha' }, { title: 'alpha xxxxx beta' }];
+    const search = createSearch('title')(list);
+
+    deepStrictEqual(search('alpha beta'), [list[1], list[0]]);
+    deepStrictEqual(search('beta alpha'), [list[1], list[0]]);
+  });
+
+  it('should keep items that are in the list more than once', () => {
+    const [first, second] = [{ title: 'one' }, { title: 'other' }];
+    const search = createSearch('title')([first, second, first]);
+
+    deepStrictEqual(search('o'), [first, first, second]);
+    deepStrictEqual(search('on'), [first, first]);
+  });
 });

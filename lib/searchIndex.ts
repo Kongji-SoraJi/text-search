@@ -1,33 +1,38 @@
 import { tokenize } from './tokenize';
-import { isArray, isString } from './utils';
+import { isArray, isString, toComparable } from './utils';
 import { Field, ItemToSearch } from './types';
 
 export class SearchIndex<T extends ItemToSearch> {
+  rank = 0;
+
   private readonly tokens: string[] = [];
 
   private readonly values: string[] = [];
 
   private readonly displayValue: string = '';
 
-  constructor(item: T, field: Field, displayField?: string) {
+  constructor(readonly item: T, field: Field, displayField?: string) {
     const fields = isArray(field) ? field : [field];
+    const record = item as Record<string, unknown>;
 
     for (let i = 0; i < fields.length; i++) {
-      const value = item[fields[i]];
+      const value = record[fields[i]];
+      const text = isString(value) ? value : '';
 
-      if (!isString(value)) {
-        break;
+      // an empty value keeps the following fields at their positions for sorting
+      this.values.push(text);
+
+      // not push(...tokens): a long text would overflow the stack
+      for (const token of tokenize(text)) {
+        this.tokens.push(token);
       }
-
-      this.values.push(value);
-      this.tokens.push(...tokenize(value));
     }
 
     if (isString(displayField)) {
-      const value = item[displayField];
+      const value = record[displayField];
 
       if (isString(value)) {
-        this.displayValue = value.toLowerCase();
+        this.displayValue = toComparable(value);
       }
     }
   }
@@ -46,7 +51,7 @@ export class SearchIndex<T extends ItemToSearch> {
   }
 
   hasToken(queryToken: string) {
-    return this.tokens.findIndex(token => token.indexOf(queryToken) === 0) >= 0;
+    return this.tokens.some(token => token.startsWith(queryToken));
   }
 
   findPosition(queryToken: string) {

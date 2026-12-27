@@ -7,12 +7,6 @@ export function createIndexer(field: Field, displayField?: string) {
   const displayOrFirstField = isString(displayField) ? displayField : firstField;
 
   return <T extends ItemToSearch>(list: ReadonlyArray<T>) => {
-    const map = new WeakMap<T, SearchIndex<T>>();
-
-    for (let i = list.length - 1; i >= 0; i--) {
-      map.set(list[i], new SearchIndex(list[i], field, displayOrFirstField));
-    }
-
-    return map;
+    return list.map(item => new SearchIndex(item, field, displayOrFirstField));
   };
 }
