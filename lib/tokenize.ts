@@ -8,6 +8,6 @@ export function tokenize(value: string): string[] {
   return value
     .toLowerCase()
     .replace(/["']/g, '')
-    .split(/\W+/)
+    .split(/[^\p{L}\p{M}\p{N}_]+/u)
     .filter((part) => part.length > 0);
 }

@@ -3,60 +3,56 @@ import { createIndexer } from './createIndexer';
 import type { SearchIndex } from './searchIndex';
 import { Field, ItemToSearch } from './types';
 
-type SearchTuple<T extends ItemToSearch> = [number, SearchIndex<T>, T];
-
 export function createSearch(field: Field, displayField?: string) {
   const indexer = createIndexer(field, displayField);
 
   return <T extends ItemToSearch>(list: ReadonlyArray<T>) => {
-    const indexHash = indexer(list);
+    const entries = indexer(list);
+    let ranked = false;
+    let lastTokens: string[] = [];
+    let lastHits = entries;
 
     return (query: string) => {
       const queryTokens = tokenize(query);
-      const temp: SearchTuple<T>[] = [];
 
-      for (let j = 0; j < list.length; j++) {
-        const item = list[j];
-        const searchIndex = indexHash.get(item);
+      if (!ranked) {
+        // results with equal relevance are always in this order
+        entries.slice().sort((a, b) => a.compareWith(b)).forEach((entry, i) => {
+          entry.rank = i;
+        });
+        ranked = true;
+      }
 
-        if (!searchIndex) {
-          break;
-        }
+      // a longer query can only match a subset of what the previous one matched
+      const source = lastTokens.every(last => queryTokens.some(token => token.startsWith(last)))
+        ? lastHits
+        : entries;
+      const hits: SearchIndex<T>[] = [];
+      const found: [number, SearchIndex<T>][] = [];
 
-        let found = true;
-        let rel = Infinity;
+      for (const entry of source) {
+        if (queryTokens.every(token => entry.hasToken(token))) {
+          let rel = Infinity;
 
-        for (let i = 0; i < queryTokens.length; i++) {
-          const token = queryTokens[i];
+          for (const token of queryTokens) {
+            const pos = entry.findPosition(token);
 
-          if (!searchIndex.hasToken(token)) {
-            // we need all tokens to be present in the fields
-            found = false;
-            break;
+            if (pos > -1 && pos < rel) {
+              rel = pos;
+            }
           }
 
-          const pos = searchIndex.findPosition(token);
-
-          if (pos > -1) {
-            // increase relevance for the items with the token in the displayField
-            rel = Math.min(pos, rel);
-          }
-        }
-
-        if (found) {
-          temp.push([rel, searchIndex, item]);
+          hits.push(entry);
+          found.push([rel, entry]);
         }
       }
 
-      temp.sort((ta, tb) => {
-        if (ta[0] === tb[0]) {
-          return ta[1].compareWith(tb[1]);
-        }
+      lastTokens = queryTokens;
+      lastHits = hits;
 
-        return ta[0] > tb[0] ? 1 : -1;
-      });
+      found.sort((a, b) => a[0] === b[0] ? a[1].rank - b[1].rank : a[0] > b[0] ? 1 : -1);
 
-      return temp.map(tuple => tuple[2]);
+      return found.map(tuple => tuple[1].item);
     };
   };
 }

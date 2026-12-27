@@ -11,13 +11,19 @@ to search through. Each object should have properties corresponding to the field
 want to use for search.
 
 The search function will return a list of items that match the query, sorted by relevance.
-The relevance is determined based on the position of the query tokens in the items' fields.
+The relevance is determined based on the position of the query tokens in the display field.
 
-The display field is used to determine the order of items with equal relevance scores.
-It ensures that the search results are consistently ordered, and if no display field
-is provided, the first field specified in the field parameter will be used instead.
-The display field can be handy when you want to give priority to certain fields for
-sorting purposes in cases where multiple items have the same relevance to the query.
+The display field is the one that relevance is measured in. If no display field
+is provided, the first field specified in the field parameter is used instead.
+Items with equal relevance are ordered by the values of the searched fields,
+in the order the fields are listed.
+
+A word matches when it starts with a word of the query, and every word of the query
+has to match. Words can be written in any alphabet. A field that is missing or isn't
+a string is treated as empty.
+
+The list is indexed once, when you pass it in. If you add, remove or change items,
+create the search function again.
 
 ## Example
 
@@ -52,3 +58,15 @@ const search = indexer([
 
 const results = search('Jedi');
 ```
+
+## History
+
+### 3.0.0
+
+- Searching is faster, especially while a query is being typed.
+- Words in non-Latin alphabets and with accented letters are now indexed and searched.
+  Before, they were split apart or dropped.
+- A missing or non-string field no longer hides the fields listed after it.
+- Very long texts no longer crash indexing.
+- **Breaking:** the search works on the list as it was when indexed. Items removed
+  from your array afterwards are still returned.
