@@ -50,28 +50,28 @@ describe('Latin words attached to another alphabet', () => {
   });
 });
 
-describe('indexing speed', () => {
-  // a ratio, because times differ between machines; the best of several runs, to ignore pauses
-  function time(text: string) {
-    let best = Infinity;
+// the search for a place to split is slow, so it must not run over a whole text. Checked
+// without timing it: times are not stable enough on shared machines
+describe('splitting Latin words from another alphabet', () => {
+  it('should look through the words which mix them only', () => {
+    const original = String.prototype.replace;
+    const searched: string[] = [];
 
-    for (let i = 0; i < 15; i++) {
-      const start = performance.now();
-      tokenize(text);
-      best = Math.min(best, performance.now() - start);
+    String.prototype.replace = function (this: string, pattern: any, replacement: any): string {
+      if (pattern instanceof RegExp && pattern.source.includes('sc=Latin')) {
+        searched.push(String(this));
+      }
+
+      return original.call(this, pattern, replacement);
+    };
+
+    try {
+      tokenize('чехол для телефона iPhone — чехолiPhone, a phone');
+    } finally {
+      String.prototype.replace = original;
     }
 
-    return best;
-  }
-
-  it('should not depend much on one word or symbol of another alphabet', () => {
-    const russian = 'чехол для телефона и планшета '.repeat(5000);
-    const english = 'cover for a phone or a tablet '.repeat(5000);
-
-    for (const text of [`${russian} iPhone`, `${english} —`]) {
-      const ratio = time(text) / time(russian);
-      ok(ratio < 2, `${ratio.toFixed(1)} times slower with "${text.slice(-6)}"`);
-    }
+    deepStrictEqual(searched, ['чехолiphone']);
   });
 });
 
